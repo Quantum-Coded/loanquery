@@ -1,0 +1,48 @@
+# PRACTICE SET: 15 questions, separate from the test set. Only this file may inform prompt/retriever changes.
+# SYNTHETIC dataset, not Mahindra Finance data. as_of_date = 2026-12-01.
+questions:
+  - id: p01
+    question: How many loans are in the 1-30 DPD bucket?
+    sql: SELECT COUNT(*) FROM loans WHERE dpd_bucket = '1-30'
+  - id: p02
+    question: How many customers are there per state?
+    sql: SELECT state, COUNT(*) FROM customers GROUP BY state
+  - id: p03
+    question: How many cheque payments bounced?
+    sql: SELECT COUNT(*) FROM payments WHERE payment_mode = 'cheque' AND payment_status = 'bounced'
+  - id: p04
+    question: What is the total outstanding principal of active loans?
+    sql: SELECT ROUND(SUM(outstanding_principal_inr), 2) FROM loans WHERE loan_status = 'active'
+  - id: p05
+    question: How many voter id KYC records are expired?
+    sql: SELECT COUNT(*) FROM kyc_records WHERE document_type = 'voter_id' AND kyc_status = 'expired'
+  - id: p06
+    question: How many collection contacts resulted in a promise to pay?
+    sql: SELECT COUNT(*) FROM collection_contacts WHERE outcome = 'promise_to_pay'
+  - id: p07
+    question: How many loans were disbursed in 2024?
+    sql: SELECT COUNT(*) FROM loans WHERE disbursement_date >= DATE '2024-01-01' AND disbursement_date < DATE '2025-01-01'
+  - id: p08
+    question: How many applications were rejected for low CIBIL?
+    sql: SELECT COUNT(*) FROM applications WHERE status = 'rejected' AND rejection_reason = 'low_cibil'
+  - id: p09
+    question: How many NPA loans are there per product name?
+    sql: SELECT p.product_name, COUNT(*) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE l.loan_status = 'npa' GROUP BY p.product_name
+  - id: p10
+    question: How many dealers are there per state?
+    sql: SELECT state, COUNT(*) FROM dealers GROUP BY state
+  - id: p11
+    question: What is the average EMI amount of active loans?
+    sql: SELECT ROUND(AVG(emi_amount_inr), 2) FROM loans WHERE loan_status = 'active'
+  - id: p12
+    question: How many bounced payments belong to NPA loans?
+    sql: SELECT COUNT(*) FROM payments p JOIN loans l ON p.loan_id = l.loan_id WHERE p.payment_status = 'bounced' AND l.loan_status = 'npa'
+  - id: p13
+    question: How many vehicles are there per vehicle type?
+    sql: SELECT vehicle_type, COUNT(*) FROM vehicles GROUP BY vehicle_type
+  - id: p14
+    question: How many overdue loans does the West region have?
+    sql: SELECT COUNT(*) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE l.dpd > 0 AND b.region = 'West'
+  - id: p15
+    question: How many SMS collection contacts were made?
+    sql: SELECT COUNT(*) FROM collection_contacts WHERE contact_type = 'sms'

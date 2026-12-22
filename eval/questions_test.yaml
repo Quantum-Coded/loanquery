@@ -1,0 +1,191 @@
+# HELD-OUT TEST SET: 60 questions with gold SQL for the SYNTHETIC LoanQuery dataset (not Mahindra Finance data).
+# Written BEFORE any prompt or retriever tuning. NEVER tune prompts, terms or retrieval on this file.
+# Use eval/questions_practice.yaml for any iteration. Gold SQL is DuckDB-compatible, kept ANSI-ish for Databricks.
+# as_of_date = 2026-12-01. Correct = same result set as gold (order-insensitive unless order_matters: true).
+questions:
+  # --- overdue / DPD ---
+  - id: t01
+    question: How many loans are currently overdue (DPD greater than 0)?
+    sql: SELECT COUNT(*) FROM loans WHERE dpd > 0
+  - id: t02
+    question: How many loans are in each DPD bucket?
+    sql: SELECT dpd_bucket, COUNT(*) FROM loans GROUP BY dpd_bucket
+  - id: t03
+    question: How many loans are classified as NPA?
+    sql: SELECT COUNT(*) FROM loans WHERE loan_status = 'npa'
+  - id: t04
+    question: What is the total outstanding principal of NPA loans?
+    sql: SELECT ROUND(SUM(outstanding_principal_inr), 2) FROM loans WHERE loan_status = 'npa'
+  - id: t05
+    question: How many loans are in the 61-90 DPD bucket?
+    sql: SELECT COUNT(*) FROM loans WHERE dpd_bucket = '61-90'
+  - id: t06
+    question: What is the maximum DPD across all loans?
+    sql: SELECT MAX(dpd) FROM loans
+  - id: t07
+    question: How many NPA loans does each branch region have?
+    sql: SELECT b.region, COUNT(*) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE l.loan_status = 'npa' GROUP BY b.region
+  - id: t08
+    question: How many overdue loans (DPD > 0) are there per vehicle type of the product?
+    sql: SELECT p.vehicle_type, COUNT(*) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE l.dpd > 0 GROUP BY p.vehicle_type
+  - id: t09
+    question: How many EMI instalments have status overdue?
+    sql: SELECT COUNT(*) FROM emi_schedule WHERE status = 'overdue'
+  - id: t10
+    question: What is the total amount of overdue EMIs in INR?
+    sql: SELECT ROUND(SUM(emi_amount_inr), 2) FROM emi_schedule WHERE status = 'overdue'
+  - id: t11
+    question: How many EMIs were paid late?
+    sql: SELECT COUNT(*) FROM emi_schedule WHERE status = 'paid_late'
+  - id: t12
+    question: What is the average DPD of loans that are overdue?
+    sql: SELECT ROUND(AVG(dpd), 2) FROM loans WHERE dpd > 0
+  - id: t13
+    question: Which state has the most NPA loans by branch state? Return the state and count.
+    sql: SELECT b.state, COUNT(*) AS n FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE l.loan_status = 'npa' GROUP BY b.state ORDER BY n DESC LIMIT 1
+  - id: t14
+    question: How many NPA loans belong to customers whose occupation is farmer?
+    sql: SELECT COUNT(*) FROM loans l JOIN customers c ON l.customer_id = c.customer_id WHERE l.loan_status = 'npa' AND c.occupation = 'farmer'
+  - id: t15
+    question: How many overdue loans are there in the 90+ DPD bucket for tractor products?
+    sql: SELECT COUNT(*) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE l.dpd_bucket = '90+' AND p.vehicle_type = 'tractor'
+  # --- KYC ---
+  - id: t16
+    question: How many KYC records are expired?
+    sql: SELECT COUNT(*) FROM kyc_records WHERE kyc_status = 'expired'
+  - id: t17
+    question: How many distinct customers have at least one expired KYC record?
+    sql: SELECT COUNT(DISTINCT customer_id) FROM kyc_records WHERE kyc_status = 'expired'
+  - id: t18
+    question: How many KYC records are there per KYC status?
+    sql: SELECT kyc_status, COUNT(*) FROM kyc_records GROUP BY kyc_status
+  - id: t19
+    question: How many customers with an active loan have an expired KYC record?
+    sql: SELECT COUNT(DISTINCT l.customer_id) FROM loans l JOIN kyc_records k ON l.customer_id = k.customer_id WHERE l.loan_status = 'active' AND k.kyc_status = 'expired'
+  - id: t20
+    question: How many expired KYC records are there per document type?
+    sql: SELECT document_type, COUNT(*) FROM kyc_records WHERE kyc_status = 'expired' GROUP BY document_type
+  - id: t21
+    question: How many KYC records are pending verification?
+    sql: SELECT COUNT(*) FROM kyc_records WHERE kyc_status = 'pending'
+  - id: t22
+    question: How many KYC verifications will expire during the year 2027?
+    sql: SELECT COUNT(*) FROM kyc_records WHERE expiry_date >= DATE '2027-01-01' AND expiry_date < DATE '2028-01-01'
+  - id: t23
+    question: How many NPA loans have a borrower with an expired KYC record?
+    sql: SELECT COUNT(DISTINCT l.loan_id) FROM loans l JOIN kyc_records k ON l.customer_id = k.customer_id WHERE l.loan_status = 'npa' AND k.kyc_status = 'expired'
+  - id: t24
+    question: How many customers have no KYC record with status verified?
+    sql: SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM kyc_records k WHERE k.customer_id = c.customer_id AND k.kyc_status = 'verified')
+  - id: t25
+    question: How many applications were rejected because of incomplete KYC?
+    sql: SELECT COUNT(*) FROM applications WHERE status = 'rejected' AND rejection_reason = 'kyc_incomplete'
+  # --- bounces / payments ---
+  - id: t26
+    question: How many payments bounced?
+    sql: SELECT COUNT(*) FROM payments WHERE payment_status = 'bounced'
+  - id: t27
+    question: How many bounced payments are there per bounce reason?
+    sql: SELECT bounce_reason, COUNT(*) FROM payments WHERE payment_status = 'bounced' GROUP BY bounce_reason
+  - id: t28
+    question: How many NACH payments bounced due to insufficient funds?
+    sql: SELECT COUNT(*) FROM payments WHERE payment_mode = 'nach' AND payment_status = 'bounced' AND bounce_reason = 'insufficient_funds'
+  - id: t29
+    question: What is the total amount of bounced payments in INR?
+    sql: SELECT ROUND(SUM(amount_inr), 2) FROM payments WHERE payment_status = 'bounced'
+  - id: t30
+    question: How many successful payments were made per payment mode?
+    sql: SELECT payment_mode, COUNT(*) FROM payments WHERE payment_status = 'success' GROUP BY payment_mode
+  - id: t31
+    question: How many distinct loans had at least one bounced payment?
+    sql: SELECT COUNT(DISTINCT loan_id) FROM payments WHERE payment_status = 'bounced'
+  - id: t32
+    question: How many bounced payments occurred in November 2026?
+    sql: SELECT COUNT(*) FROM payments WHERE payment_status = 'bounced' AND payment_date >= DATE '2026-11-01' AND payment_date < DATE '2026-12-01'
+  - id: t33
+    question: How many bounced payments are there per branch region?
+    sql: SELECT b.region, COUNT(*) FROM payments p JOIN loans l ON p.loan_id = l.loan_id JOIN branches b ON l.branch_id = b.branch_id WHERE p.payment_status = 'bounced' GROUP BY b.region
+  - id: t34
+    question: What is the total successful collection amount received in 2026?
+    sql: SELECT ROUND(SUM(amount_inr), 2) FROM payments WHERE payment_status = 'success' AND payment_date >= DATE '2026-01-01' AND payment_date < DATE '2027-01-01'
+  - id: t35
+    question: How many bounced payments were due to mandate cancellation for two wheeler loans?
+    sql: SELECT COUNT(*) FROM payments pay JOIN loans l ON pay.loan_id = l.loan_id JOIN products p ON l.product_id = p.product_id WHERE pay.payment_status = 'bounced' AND pay.bounce_reason = 'mandate_cancelled' AND p.vehicle_type = 'two_wheeler'
+  # --- collections ---
+  - id: t36
+    question: How many collection contacts were made in total?
+    sql: SELECT COUNT(*) FROM collection_contacts
+  - id: t37
+    question: How many collection contacts are there per outcome?
+    sql: SELECT outcome, COUNT(*) FROM collection_contacts GROUP BY outcome
+  - id: t38
+    question: What is the total promised amount from promise to pay outcomes?
+    sql: SELECT ROUND(SUM(promised_amount_inr), 2) FROM collection_contacts WHERE outcome = 'promise_to_pay'
+  - id: t39
+    question: How many field visits were made by collection agents?
+    sql: SELECT COUNT(*) FROM collection_contacts WHERE contact_type = 'field_visit'
+  - id: t40
+    question: How many overdue loans have never had a collection contact?
+    sql: SELECT COUNT(*) FROM loans l WHERE l.dpd > 0 AND NOT EXISTS (SELECT 1 FROM collection_contacts c WHERE c.loan_id = l.loan_id)
+  - id: t41
+    question: How many collection contacts were made per contact type?
+    sql: SELECT contact_type, COUNT(*) FROM collection_contacts GROUP BY contact_type
+  - id: t42
+    question: How many distinct loans received a collection contact with outcome refused?
+    sql: SELECT COUNT(DISTINCT loan_id) FROM collection_contacts WHERE outcome = 'refused'
+  - id: t43
+    question: How many collection contacts were made per branch region of the collection agent?
+    sql: SELECT b.region, COUNT(*) FROM collection_contacts c JOIN employees e ON c.employee_id = e.employee_id JOIN branches b ON e.branch_id = b.branch_id GROUP BY b.region
+  - id: t44
+    question: How many collection contacts were made on NPA loans?
+    sql: SELECT COUNT(*) FROM collection_contacts c JOIN loans l ON c.loan_id = l.loan_id WHERE l.loan_status = 'npa'
+  # --- disbursements ---
+  - id: t45
+    question: What is the total disbursed principal across all loans?
+    sql: SELECT ROUND(SUM(principal_inr), 2) FROM loans
+  - id: t46
+    question: How many loans were disbursed in each year?
+    sql: SELECT EXTRACT(YEAR FROM disbursement_date) AS yr, COUNT(*) FROM loans GROUP BY yr
+  - id: t47
+    question: What is the total disbursement amount per product vehicle type?
+    sql: SELECT p.vehicle_type, ROUND(SUM(l.principal_inr), 2) FROM loans l JOIN products p ON l.product_id = p.product_id GROUP BY p.vehicle_type
+  - id: t48
+    question: How many loans were disbursed in 2025?
+    sql: SELECT COUNT(*) FROM loans WHERE disbursement_date >= DATE '2025-01-01' AND disbursement_date < DATE '2026-01-01'
+  - id: t49
+    question: What is the average loan principal for SUV products?
+    sql: SELECT ROUND(AVG(l.principal_inr), 2) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE p.vehicle_type = 'suv'
+  - id: t50
+    question: How many loans are closed?
+    sql: SELECT COUNT(*) FROM loans WHERE loan_status = 'closed'
+  - id: t51
+    question: What is the average interest rate of loans per tenure in months?
+    sql: SELECT tenure_months, ROUND(AVG(interest_rate_pct), 2) FROM loans GROUP BY tenure_months
+  - id: t52
+    question: What is the total disbursed amount in the state of Maharashtra by branch state?
+    sql: SELECT ROUND(SUM(l.principal_inr), 2) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE b.state = 'Maharashtra'
+  # --- branch / dealer / applications ---
+  - id: t53
+    question: How many loans does each branch region have?
+    sql: SELECT b.region, COUNT(*) FROM loans l JOIN branches b ON l.branch_id = b.branch_id GROUP BY b.region
+  - id: t54
+    question: How many applications were received per application status?
+    sql: SELECT status, COUNT(*) FROM applications GROUP BY status
+  - id: t55
+    question: How many rejected applications are there per rejection reason?
+    sql: SELECT rejection_reason, COUNT(*) FROM applications WHERE status = 'rejected' GROUP BY rejection_reason
+  - id: t56
+    question: How many applications did each dealer vehicle category source?
+    sql: SELECT d.vehicle_category, COUNT(*) FROM applications a JOIN dealers d ON a.dealer_id = d.dealer_id GROUP BY d.vehicle_category
+  - id: t57
+    question: Which dealer sourced the most applications? Return dealer id, dealer name and count.
+    sql: SELECT d.dealer_id, d.dealer_name, COUNT(*) AS n FROM applications a JOIN dealers d ON a.dealer_id = d.dealer_id GROUP BY d.dealer_id, d.dealer_name ORDER BY n DESC LIMIT 1
+  - id: t58
+    question: How many branches are there in each region?
+    sql: SELECT region, COUNT(*) FROM branches GROUP BY region
+  - id: t59
+    question: How many employees are there per role?
+    sql: SELECT role, COUNT(*) FROM employees GROUP BY role
+  - id: t60
+    question: How many NPA loans came from applications sourced by dealers whose vehicle category is commercial?
+    sql: SELECT COUNT(*) FROM loans l JOIN applications a ON l.application_id = a.application_id JOIN dealers d ON a.dealer_id = d.dealer_id WHERE l.loan_status = 'npa' AND d.vehicle_category = 'commercial'

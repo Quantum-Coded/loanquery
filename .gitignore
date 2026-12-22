@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+data/out/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.duckdb
+*.sqlite
+eval/results/*.log
