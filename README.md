@@ -343,9 +343,15 @@ Every number below is copied from a file in `eval/results/`. Nothing else is cla
 |---|---|---|---|---|---|---:|---:|---:|
 | [`20261222_200411_test_graph.json`](eval/results/20261222_200411_test_graph.json) | test (60) | graph | networkx (offline fallback, same graph as Neo4j) | DuckDB (local) | Ollama `qwen3:8b`, temperature 0 | 52/60 | **86.7%** | 6,786 ms |
 
+| [`20261222_201228_test_full_schema.json`](eval/results/20261222_201228_test_full_schema.json) | test (60) | full_schema (all 12 tables, ablation baseline) | none | DuckDB (local) | Ollama `qwen3:8b`, temperature 0 | 52/60 | **86.7%** | 7,451 ms |
+
 <!-- MORE_RESULTS -->
 
-The 8 failures (t18, t24, t25, t34, t42, t44, t52, t57) are listed with gold and predicted SQL in the JSON file.
+**What the ablation shows:** on this 12-table schema, graph retrieval and the full schema reach the same accuracy (52/60 each), and they fail on different questions
+(graph: t18, t24, t25, t34, t42, t44, t52, t57; full schema: t06, t08, t12, t19, t22, t24, t44, t52; full schema also had 1 execution error).
+Graph mode had a lower median latency (6,786 ms vs 7,451 ms) with a smaller prompt. With only 12 tables, retrieval does not raise accuracy here; its expected benefit is on larger schemas, which this benchmark does not test.
+
+All failures are listed with gold and predicted SQL in the JSON file.
 No prompt or retriever change was made using the test set.
 
 
@@ -437,6 +443,7 @@ loanquery/
 | FastAPI `/ask`, `/audit`, UI, audit log | Verified locally with DuckDB |
 | Gold SQL (60 test + 15 practice) | All run on the generated DuckDB |
 | Eval: graph mode, networkx retriever, DuckDB, Ollama `qwen3:8b` | 52/60 (86.7%), file `eval/results/20261222_200411_test_graph.json` |
+| Eval: full_schema ablation, DuckDB, Ollama `qwen3:8b` | 52/60 (86.7%), file `eval/results/20261222_201228_test_full_schema.json` |
 | Neo4j graph build + Cypher retrieval | Graph built on Neo4j Aura (119 nodes, 143 relationships); Cypher retriever verified on a sample question |
 | Databricks Delta load + `DB_BACKEND=databricks` | 12 Delta tables loaded in `workspace.loanquery` (row counts match CSVs, via `databricks/load_via_sdk.py`); query path verified (`SELECT COUNT(*) FROM loans` = 5,882) |
 | Groq / Gemini providers | Code written; not used for the reported numbers |
