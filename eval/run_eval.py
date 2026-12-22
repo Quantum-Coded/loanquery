@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 from datetime import datetime
@@ -76,7 +77,6 @@ def main():
     if not llm_configured():
         sys.exit("No LLM configured. Set LLM_PROVIDER=groq|gemini|ollama (+ API key for groq/gemini) in .env. "
                  "No accuracy is reported without a real run.")
-    import os
     qs = load(a.set)[: a.limit or None]
     results = []
     for q in qs:

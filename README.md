@@ -345,11 +345,13 @@ Every number below is copied from a file in `eval/results/`. Nothing else is cla
 
 | [`20261222_201228_test_full_schema.json`](eval/results/20261222_201228_test_full_schema.json) | test (60) | full_schema (all 12 tables, ablation baseline) | none | DuckDB (local) | Ollama `qwen3:8b`, temperature 0 | 52/60 | **86.7%** | 7,451 ms |
 
-<!-- MORE_RESULTS -->
+| [`20261222_202625_test_graph.json`](eval/results/20261222_202625_test_graph.json) | test (60) | graph | **Neo4j Aura** (Cypher shortestPath) | **Databricks** SQL warehouse (Delta, `workspace.loanquery`) | Ollama `qwen3:8b`, temperature 0 | 51/60 | **85.0%** | 9,859 ms |
 
 **What the ablation shows:** on this 12-table schema, graph retrieval and the full schema reach the same accuracy (52/60 each), and they fail on different questions
 (graph: t18, t24, t25, t34, t42, t44, t52, t57; full schema: t06, t08, t12, t19, t22, t24, t44, t52; full schema also had 1 execution error).
 Graph mode had a lower median latency (6,786 ms vs 7,451 ms) with a smaller prompt. With only 12 tables, retrieval does not raise accuracy here; its expected benefit is on larger schemas, which this benchmark does not test.
+
+**Cloud rerun (Neo4j + Databricks):** same 8 wrong answers as the local graph run, plus t60, where the generated SQL failed on Databricks with an unresolved-column error (it ran on DuckDB in the local run). Higher latency comes from the remote warehouse round trips.
 
 All failures are listed with gold and predicted SQL in the JSON file.
 No prompt or retriever change was made using the test set.
@@ -443,6 +445,7 @@ loanquery/
 | FastAPI `/ask`, `/audit`, UI, audit log | Verified locally with DuckDB |
 | Gold SQL (60 test + 15 practice) | All run on the generated DuckDB |
 | Eval: graph mode, networkx retriever, DuckDB, Ollama `qwen3:8b` | 52/60 (86.7%), file `eval/results/20261222_200411_test_graph.json` |
+| Eval: graph mode, **Neo4j** retriever, **Databricks** backend, Ollama `qwen3:8b` | 51/60 (85.0%), file `eval/results/20261222_202625_test_graph.json` |
 | Eval: full_schema ablation, DuckDB, Ollama `qwen3:8b` | 52/60 (86.7%), file `eval/results/20261222_201228_test_full_schema.json` |
 | Neo4j graph build + Cypher retrieval | Graph built on Neo4j Aura (119 nodes, 143 relationships); Cypher retriever verified on a sample question |
 | Databricks Delta load + `DB_BACKEND=databricks` | 12 Delta tables loaded in `workspace.loanquery` (row counts match CSVs, via `databricks/load_via_sdk.py`); query path verified (`SELECT COUNT(*) FROM loans` = 5,882) |

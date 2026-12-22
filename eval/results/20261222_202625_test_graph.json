@@ -1,0 +1,1982 @@
+{
+  "summary": {
+    "set": "test",
+    "mode": "graph",
+    "n": 60,
+    "correct": 51,
+    "accuracy": 0.85,
+    "median_latency_ms": 9859.0,
+    "blocked": 0,
+    "errors": 1,
+    "llm_provider": "ollama",
+    "llm_model": "qwen3:8b",
+    "db_backend": "databricks",
+    "schema_backend": "neo4j",
+    "timestamp": "2026-12-22T20:26:25",
+    "dataset": "SYNTHETIC (not Mahindra Finance data)"
+  },
+  "failures": [
+    {
+      "id": "t18",
+      "question": "How many KYC records are there per KYC status?",
+      "gold_sql": "SELECT kyc_status, COUNT(*) FROM kyc_records GROUP BY kyc_status",
+      "pred_sql": "WITH kyc_status_counts AS (SELECT kyc_status, COUNT(*) AS count FROM kyc_records WHERE expiry_date < CAST('2026-12-01' AS DATE) OR kyc_status = 'expired' GROUP BY kyc_status) SELECT kyc_status, count FROM kyc_status_counts UNION ALL SELECT kyc_status, COUNT(*) FROM kyc_records WHERE expiry_date >= CAST('2026-12-01' AS DATE) AND kyc_status <> 'expired' GROUP BY kyc_status ORDER BY kyc_status LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 18178,
+      "pred_rows_sample": [
+        [
+          "expired",
+          2515
+        ],
+        [
+          "verified",
+          7076
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "verified",
+          7076
+        ],
+        [
+          "pending",
+          461
+        ],
+        [
+          "expired",
+          2515
+        ]
+      ]
+    },
+    {
+      "id": "t24",
+      "question": "How many customers have no KYC record with status verified?",
+      "gold_sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM kyc_records k WHERE k.customer_id = c.customer_id AND k.kyc_status = 'verified')",
+      "pred_sql": "SELECT COUNT(DISTINCT customers.customer_id) FROM customers LEFT JOIN kyc_records ON customers.customer_id = kyc_records.customer_id WHERE kyc_records.kyc_status <> 'verified' OR kyc_records.kyc_id IS NULL LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 10217,
+      "pred_rows_sample": [
+        [
+          2215
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          779
+        ]
+      ]
+    },
+    {
+      "id": "t25",
+      "question": "How many applications were rejected because of incomplete KYC?",
+      "gold_sql": "SELECT COUNT(*) FROM applications WHERE status = 'rejected' AND rejection_reason = 'kyc_incomplete'",
+      "pred_sql": "SELECT COUNT(*) AS rejected_kyc_incomplete FROM applications JOIN customers ON applications.customer_id = customers.customer_id JOIN kyc_records ON kyc_records.customer_id = customers.customer_id WHERE applications.status = 'rejected' AND applications.rejection_reason = 'kyc_incomplete' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 11116,
+      "pred_rows_sample": [
+        [
+          564
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          277
+        ]
+      ]
+    },
+    {
+      "id": "t34",
+      "question": "What is the total successful collection amount received in 2026?",
+      "gold_sql": "SELECT ROUND(SUM(amount_inr), 2) FROM payments WHERE payment_status = 'success' AND payment_date >= DATE '2026-01-01' AND payment_date < DATE '2027-01-01'",
+      "pred_sql": "SELECT SUM(promised_amount_inr) AS total_successful_collection_amount FROM collection_contacts WHERE outcome = 'paid' AND contact_date BETWEEN CAST('2026-01-01' AS DATE) AND CAST('2026-12-31' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 10055,
+      "pred_rows_sample": [
+        [
+          null
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1110863220.67
+        ]
+      ]
+    },
+    {
+      "id": "t42",
+      "question": "How many distinct loans received a collection contact with outcome refused?",
+      "gold_sql": "SELECT COUNT(DISTINCT loan_id) FROM collection_contacts WHERE outcome = 'refused'",
+      "pred_sql": "SELECT COUNT(DISTINCT cc.loan_id) FROM collection_contacts AS cc JOIN loans AS l ON cc.loan_id = l.loan_id WHERE cc.outcome = 'refused' AND l.loan_status <> 'npa' AND cc.contact_date <= CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 12966,
+      "pred_rows_sample": [
+        [
+          86
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          190
+        ]
+      ]
+    },
+    {
+      "id": "t44",
+      "question": "How many collection contacts were made on NPA loans?",
+      "gold_sql": "SELECT COUNT(*) FROM collection_contacts c JOIN loans l ON c.loan_id = l.loan_id WHERE l.loan_status = 'npa'",
+      "pred_sql": "SELECT COUNT(*) AS count FROM collection_contacts JOIN loans ON collection_contacts.loan_id = loans.loan_id WHERE loans.loan_status = 'npa' AND collection_contacts.contact_date = CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 9861,
+      "pred_rows_sample": [
+        [
+          7
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          888
+        ]
+      ]
+    },
+    {
+      "id": "t52",
+      "question": "What is the total disbursed amount in the state of Maharashtra by branch state?",
+      "gold_sql": "SELECT ROUND(SUM(l.principal_inr), 2) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE b.state = 'Maharashtra'",
+      "pred_sql": "WITH branch_state_data AS (SELECT branches.state AS branch_state, SUM(loans.principal_inr) AS total_disbursed FROM loans JOIN branches ON loans.branch_id = branches.branch_id WHERE branches.state = 'maharashtra' AND loans.disbursement_date <= CAST('2026-12-01' AS DATE) AND NOT loans.principal_inr IS NULL GROUP BY branches.state) SELECT branch_state, total_disbursed FROM branch_state_data LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 23191,
+      "pred_rows_sample": [],
+      "gold_rows_sample": [
+        [
+          717344000.0
+        ]
+      ]
+    },
+    {
+      "id": "t57",
+      "question": "Which dealer sourced the most applications? Return dealer id, dealer name and count.",
+      "gold_sql": "SELECT d.dealer_id, d.dealer_name, COUNT(*) AS n FROM applications a JOIN dealers d ON a.dealer_id = d.dealer_id GROUP BY d.dealer_id, d.dealer_name ORDER BY n DESC LIMIT 1",
+      "pred_sql": "WITH dealer_applications AS (SELECT dealers.dealer_id, dealers.dealer_name, COUNT(*) AS application_count FROM applications JOIN dealers ON applications.dealer_id = dealers.dealer_id WHERE applications.application_date <= CAST('2026-12-01' AS DATE) AND applications.status = 'approved' GROUP BY dealers.dealer_id, dealers.dealer_name) SELECT dealer_id, dealer_name, application_count FROM dealer_applications ORDER BY application_count DESC LIMIT 1",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 17547,
+      "pred_rows_sample": [
+        [
+          30,
+          "Deshmukh Wheels",
+          66
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          30,
+          "Deshmukh Wheels",
+          80
+        ]
+      ]
+    },
+    {
+      "id": "t60",
+      "question": "How many NPA loans came from applications sourced by dealers whose vehicle category is commercial?",
+      "gold_sql": "SELECT COUNT(*) FROM loans l JOIN applications a ON l.application_id = a.application_id JOIN dealers d ON a.dealer_id = d.dealer_id WHERE l.loan_status = 'npa' AND d.vehicle_category = 'commercial'",
+      "pred_sql": "WITH npa_loans AS (SELECT DISTINCT l.loan_id FROM loans AS l JOIN applications AS a ON l.application_id = a.application_id JOIN dealers AS d ON a.dealer_id = d.dealer_id WHERE l.loan_status = 'npa') SELECT COUNT(DISTINCT npa_loans.loan_id) AS count FROM npa_loans WHERE d.vehicle_category = 'commercial' LIMIT 200",
+      "status": "error",
+      "detail": "ServerOperationError: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `d`.`vehicle_category` cannot be resolved. Did you mean one of the following? [`npa_loans`.`loan_id`]. SQLSTATE: 42703; line 1 pos 270",
+      "correct": false,
+      "latency_ms": 17477,
+      "pred_rows_sample": [],
+      "gold_rows_sample": [
+        [
+          43
+        ]
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "t01",
+      "question": "How many loans are currently overdue (DPD greater than 0)?",
+      "gold_sql": "SELECT COUNT(*) FROM loans WHERE dpd > 0",
+      "pred_sql": "SELECT COUNT(DISTINCT loans.loan_id) AS count FROM loans WHERE loans.dpd > 0 LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 9700,
+      "pred_rows_sample": [
+        [
+          745
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          745
+        ]
+      ]
+    },
+    {
+      "id": "t02",
+      "question": "How many loans are in each DPD bucket?",
+      "gold_sql": "SELECT dpd_bucket, COUNT(*) FROM loans GROUP BY dpd_bucket",
+      "pred_sql": "SELECT dpd_bucket, COUNT(*) AS count FROM loans GROUP BY dpd_bucket LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7138,
+      "pred_rows_sample": [
+        [
+          "0",
+          5137
+        ],
+        [
+          "1-30",
+          177
+        ],
+        [
+          "90+",
+          363
+        ],
+        [
+          "31-60",
+          119
+        ],
+        [
+          "61-90",
+          86
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "0",
+          5137
+        ],
+        [
+          "1-30",
+          177
+        ],
+        [
+          "90+",
+          363
+        ],
+        [
+          "31-60",
+          119
+        ],
+        [
+          "61-90",
+          86
+        ]
+      ]
+    },
+    {
+      "id": "t03",
+      "question": "How many loans are classified as NPA?",
+      "gold_sql": "SELECT COUNT(*) FROM loans WHERE loan_status = 'npa'",
+      "pred_sql": "SELECT COUNT(*) AS npa_loans FROM loans WHERE loan_status = 'npa' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6639,
+      "pred_rows_sample": [
+        [
+          363
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          363
+        ]
+      ]
+    },
+    {
+      "id": "t04",
+      "question": "What is the total outstanding principal of NPA loans?",
+      "gold_sql": "SELECT ROUND(SUM(outstanding_principal_inr), 2) FROM loans WHERE loan_status = 'npa'",
+      "pred_sql": "SELECT SUM(outstanding_principal_inr) AS total_outstanding_principal FROM loans WHERE loan_status = 'npa' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6891,
+      "pred_rows_sample": [
+        [
+          113597376.01999997
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          113597376.02
+        ]
+      ]
+    },
+    {
+      "id": "t05",
+      "question": "How many loans are in the 61-90 DPD bucket?",
+      "gold_sql": "SELECT COUNT(*) FROM loans WHERE dpd_bucket = '61-90'",
+      "pred_sql": "SELECT COUNT(*) AS count FROM loans WHERE dpd_bucket = '61-90' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6658,
+      "pred_rows_sample": [
+        [
+          86
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          86
+        ]
+      ]
+    },
+    {
+      "id": "t06",
+      "question": "What is the maximum DPD across all loans?",
+      "gold_sql": "SELECT MAX(dpd) FROM loans",
+      "pred_sql": "SELECT MAX(dpd) AS max_dpd FROM loans LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 5898,
+      "pred_rows_sample": [
+        [
+          1568
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1568
+        ]
+      ]
+    },
+    {
+      "id": "t07",
+      "question": "How many NPA loans does each branch region have?",
+      "gold_sql": "SELECT b.region, COUNT(*) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE l.loan_status = 'npa' GROUP BY b.region",
+      "pred_sql": "WITH npa_loans AS (SELECT branches.region, COUNT(DISTINCT loans.loan_id) AS npa_loan_count FROM loans JOIN branches ON loans.branch_id = branches.branch_id WHERE loans.loan_status = 'npa' AND loans.dpd > 90 AND loans.dpd_bucket = '90+' AND loans.disbursement_date <= CAST('2026-12-01' AS DATE) GROUP BY branches.region) SELECT region, npa_loan_count FROM npa_loans ORDER BY region LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 17369,
+      "pred_rows_sample": [
+        [
+          "Central",
+          39
+        ],
+        [
+          "East",
+          42
+        ],
+        [
+          "North",
+          107
+        ],
+        [
+          "South",
+          99
+        ],
+        [
+          "West",
+          76
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "North",
+          107
+        ],
+        [
+          "East",
+          42
+        ],
+        [
+          "South",
+          99
+        ],
+        [
+          "Central",
+          39
+        ],
+        [
+          "West",
+          76
+        ]
+      ]
+    },
+    {
+      "id": "t08",
+      "question": "How many overdue loans (DPD > 0) are there per vehicle type of the product?",
+      "gold_sql": "SELECT p.vehicle_type, COUNT(*) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE l.dpd > 0 GROUP BY p.vehicle_type",
+      "pred_sql": "WITH loan_overdue AS (SELECT vehicles.vehicle_type, COUNT(DISTINCT loans.loan_id) AS overdue_loans FROM loans JOIN vehicles ON loans.vehicle_id = vehicles.vehicle_id WHERE loans.loan_status = 'npa' OR loans.dpd > 0 GROUP BY vehicles.vehicle_type) SELECT vehicle_type, overdue_loans FROM loan_overdue ORDER BY vehicle_type LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 17283,
+      "pred_rows_sample": [
+        [
+          "commercial",
+          107
+        ],
+        [
+          "suv",
+          259
+        ],
+        [
+          "tractor",
+          197
+        ],
+        [
+          "two_wheeler",
+          182
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "commercial",
+          107
+        ],
+        [
+          "two_wheeler",
+          182
+        ],
+        [
+          "suv",
+          259
+        ],
+        [
+          "tractor",
+          197
+        ]
+      ]
+    },
+    {
+      "id": "t09",
+      "question": "How many EMI instalments have status overdue?",
+      "gold_sql": "SELECT COUNT(*) FROM emi_schedule WHERE status = 'overdue'",
+      "pred_sql": "SELECT COUNT(*) AS count_overdue_emis FROM emi_schedule WHERE status = 'overdue' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7937,
+      "pred_rows_sample": [
+        [
+          2197
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          2197
+        ]
+      ]
+    },
+    {
+      "id": "t10",
+      "question": "What is the total amount of overdue EMIs in INR?",
+      "gold_sql": "SELECT ROUND(SUM(emi_amount_inr), 2) FROM emi_schedule WHERE status = 'overdue'",
+      "pred_sql": "SELECT SUM(emi_amount_inr) AS total_overdue_emi_inr FROM emi_schedule WHERE status = 'overdue' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7342,
+      "pred_rows_sample": [
+        [
+          71337212.5800001
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          71337212.58
+        ]
+      ]
+    },
+    {
+      "id": "t11",
+      "question": "How many EMIs were paid late?",
+      "gold_sql": "SELECT COUNT(*) FROM emi_schedule WHERE status = 'paid_late'",
+      "pred_sql": "SELECT COUNT(*) AS late_emi_count FROM emi_schedule WHERE status = 'paid_late' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7999,
+      "pred_rows_sample": [
+        [
+          12733
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          12733
+        ]
+      ]
+    },
+    {
+      "id": "t12",
+      "question": "What is the average DPD of loans that are overdue?",
+      "gold_sql": "SELECT ROUND(AVG(dpd), 2) FROM loans WHERE dpd > 0",
+      "pred_sql": "SELECT AVG(dpds.dpd) AS average_dpd FROM (SELECT loans.loan_id, loans.dpd FROM loans WHERE loans.loan_status = 'active' AND loans.dpd > 0 UNION ALL SELECT loans.loan_id, loans.dpd FROM loans WHERE loans.loan_status = 'closed' AND loans.dpd > 0 UNION ALL SELECT loans.loan_id, loans.dpd FROM loans WHERE loans.loan_status = 'npa' AND loans.dpd > 0) AS dpds LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 18999,
+      "pred_rows_sample": [
+        [
+          222.46577181208053
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          222.47
+        ]
+      ]
+    },
+    {
+      "id": "t13",
+      "question": "Which state has the most NPA loans by branch state? Return the state and count.",
+      "gold_sql": "SELECT b.state, COUNT(*) AS n FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE l.loan_status = 'npa' GROUP BY b.state ORDER BY n DESC LIMIT 1",
+      "pred_sql": "WITH npa_loans AS (SELECT branches.state AS branch_state, COUNT(DISTINCT loans.loan_id) AS npa_count FROM loans JOIN branches ON loans.branch_id = branches.branch_id WHERE loans.loan_status = 'npa' AND loans.dpd > 90 AND loans.dpd_bucket = '90+' AND loans.disbursement_date <= CAST('2026-12-01' AS DATE) GROUP BY branches.state) SELECT branch_state, npa_count FROM npa_loans ORDER BY npa_count DESC LIMIT 1",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 19713,
+      "pred_rows_sample": [
+        [
+          "Maharashtra",
+          45
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "Maharashtra",
+          45
+        ]
+      ]
+    },
+    {
+      "id": "t14",
+      "question": "How many NPA loans belong to customers whose occupation is farmer?",
+      "gold_sql": "SELECT COUNT(*) FROM loans l JOIN customers c ON l.customer_id = c.customer_id WHERE l.loan_status = 'npa' AND c.occupation = 'farmer'",
+      "pred_sql": "SELECT COUNT(DISTINCT loans.loan_id) FROM loans JOIN customers ON loans.customer_id = customers.customer_id WHERE loans.loan_status = 'npa' AND customers.occupation = 'farmer' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 10415,
+      "pred_rows_sample": [
+        [
+          139
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          139
+        ]
+      ]
+    },
+    {
+      "id": "t15",
+      "question": "How many overdue loans are there in the 90+ DPD bucket for tractor products?",
+      "gold_sql": "SELECT COUNT(*) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE l.dpd_bucket = '90+' AND p.vehicle_type = 'tractor'",
+      "pred_sql": "SELECT COUNT(DISTINCT loans.loan_id) AS count FROM loans JOIN products ON loans.product_id = products.product_id WHERE products.vehicle_type = 'tractor' AND loans.dpd_bucket = '90+' AND loans.loan_status = 'npa' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 11756,
+      "pred_rows_sample": [
+        [
+          94
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          94
+        ]
+      ]
+    },
+    {
+      "id": "t16",
+      "question": "How many KYC records are expired?",
+      "gold_sql": "SELECT COUNT(*) FROM kyc_records WHERE kyc_status = 'expired'",
+      "pred_sql": "SELECT COUNT(*) AS expired_kyc_count FROM kyc_records WHERE kyc_status = 'expired' OR expiry_date < CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 8388,
+      "pred_rows_sample": [
+        [
+          2515
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          2515
+        ]
+      ]
+    },
+    {
+      "id": "t17",
+      "question": "How many distinct customers have at least one expired KYC record?",
+      "gold_sql": "SELECT COUNT(DISTINCT customer_id) FROM kyc_records WHERE kyc_status = 'expired'",
+      "pred_sql": "SELECT COUNT(DISTINCT kyc_records.customer_id) FROM kyc_records JOIN customers ON kyc_records.customer_id = customers.customer_id WHERE kyc_records.kyc_status = 'expired' OR kyc_records.expiry_date < CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 10585,
+      "pred_rows_sample": [
+        [
+          1898
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1898
+        ]
+      ]
+    },
+    {
+      "id": "t18",
+      "question": "How many KYC records are there per KYC status?",
+      "gold_sql": "SELECT kyc_status, COUNT(*) FROM kyc_records GROUP BY kyc_status",
+      "pred_sql": "WITH kyc_status_counts AS (SELECT kyc_status, COUNT(*) AS count FROM kyc_records WHERE expiry_date < CAST('2026-12-01' AS DATE) OR kyc_status = 'expired' GROUP BY kyc_status) SELECT kyc_status, count FROM kyc_status_counts UNION ALL SELECT kyc_status, COUNT(*) FROM kyc_records WHERE expiry_date >= CAST('2026-12-01' AS DATE) AND kyc_status <> 'expired' GROUP BY kyc_status ORDER BY kyc_status LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 18178,
+      "pred_rows_sample": [
+        [
+          "expired",
+          2515
+        ],
+        [
+          "verified",
+          7076
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "verified",
+          7076
+        ],
+        [
+          "pending",
+          461
+        ],
+        [
+          "expired",
+          2515
+        ]
+      ]
+    },
+    {
+      "id": "t19",
+      "question": "How many customers with an active loan have an expired KYC record?",
+      "gold_sql": "SELECT COUNT(DISTINCT l.customer_id) FROM loans l JOIN kyc_records k ON l.customer_id = k.customer_id WHERE l.loan_status = 'active' AND k.kyc_status = 'expired'",
+      "pred_sql": "SELECT COUNT(DISTINCT customers.customer_id) FROM customers JOIN loans ON customers.customer_id = loans.customer_id JOIN kyc_records ON customers.customer_id = kyc_records.customer_id WHERE loans.loan_status = 'active' AND (kyc_records.kyc_status = 'expired' OR kyc_records.expiry_date < CAST('2026-12-01' AS DATE)) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 12931,
+      "pred_rows_sample": [
+        [
+          964
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          964
+        ]
+      ]
+    },
+    {
+      "id": "t20",
+      "question": "How many expired KYC records are there per document type?",
+      "gold_sql": "SELECT document_type, COUNT(*) FROM kyc_records WHERE kyc_status = 'expired' GROUP BY document_type",
+      "pred_sql": "WITH expired_kyc AS (SELECT document_type, COUNT(*) AS count FROM kyc_records WHERE kyc_status = 'expired' OR expiry_date < CAST('2026-12-01' AS DATE) GROUP BY document_type) SELECT document_type, count FROM expired_kyc ORDER BY document_type LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 11189,
+      "pred_rows_sample": [
+        [
+          "aadhaar",
+          503
+        ],
+        [
+          "driving_licence",
+          491
+        ],
+        [
+          "pan",
+          531
+        ],
+        [
+          "passport",
+          498
+        ],
+        [
+          "voter_id",
+          492
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "pan",
+          531
+        ],
+        [
+          "voter_id",
+          492
+        ],
+        [
+          "passport",
+          498
+        ],
+        [
+          "driving_licence",
+          491
+        ],
+        [
+          "aadhaar",
+          503
+        ]
+      ]
+    },
+    {
+      "id": "t21",
+      "question": "How many KYC records are pending verification?",
+      "gold_sql": "SELECT COUNT(*) FROM kyc_records WHERE kyc_status = 'pending'",
+      "pred_sql": "SELECT COUNT(*) AS pending_kyc_count FROM kyc_records WHERE kyc_status = 'pending' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6712,
+      "pred_rows_sample": [
+        [
+          461
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          461
+        ]
+      ]
+    },
+    {
+      "id": "t22",
+      "question": "How many KYC verifications will expire during the year 2027?",
+      "gold_sql": "SELECT COUNT(*) FROM kyc_records WHERE expiry_date >= DATE '2027-01-01' AND expiry_date < DATE '2028-01-01'",
+      "pred_sql": "WITH kyc_expirations AS (SELECT COUNT(*) AS count FROM kyc_records WHERE kyc_status = 'verified' AND expiry_date BETWEEN CAST('2027-01-01' AS DATE) AND CAST('2027-12-31' AS DATE)) SELECT count FROM kyc_expirations LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 11870,
+      "pred_rows_sample": [
+        [
+          940
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          940
+        ]
+      ]
+    },
+    {
+      "id": "t23",
+      "question": "How many NPA loans have a borrower with an expired KYC record?",
+      "gold_sql": "SELECT COUNT(DISTINCT l.loan_id) FROM loans l JOIN kyc_records k ON l.customer_id = k.customer_id WHERE l.loan_status = 'npa' AND k.kyc_status = 'expired'",
+      "pred_sql": "SELECT COUNT(DISTINCT loans.loan_id) FROM loans JOIN customers ON loans.customer_id = customers.customer_id JOIN kyc_records ON customers.customer_id = kyc_records.customer_id WHERE loans.loan_status = 'npa' AND (kyc_records.kyc_status = 'expired' OR kyc_records.expiry_date < CAST('2026-12-01' AS DATE)) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 12708,
+      "pred_rows_sample": [
+        [
+          176
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          176
+        ]
+      ]
+    },
+    {
+      "id": "t24",
+      "question": "How many customers have no KYC record with status verified?",
+      "gold_sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM kyc_records k WHERE k.customer_id = c.customer_id AND k.kyc_status = 'verified')",
+      "pred_sql": "SELECT COUNT(DISTINCT customers.customer_id) FROM customers LEFT JOIN kyc_records ON customers.customer_id = kyc_records.customer_id WHERE kyc_records.kyc_status <> 'verified' OR kyc_records.kyc_id IS NULL LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 10217,
+      "pred_rows_sample": [
+        [
+          2215
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          779
+        ]
+      ]
+    },
+    {
+      "id": "t25",
+      "question": "How many applications were rejected because of incomplete KYC?",
+      "gold_sql": "SELECT COUNT(*) FROM applications WHERE status = 'rejected' AND rejection_reason = 'kyc_incomplete'",
+      "pred_sql": "SELECT COUNT(*) AS rejected_kyc_incomplete FROM applications JOIN customers ON applications.customer_id = customers.customer_id JOIN kyc_records ON kyc_records.customer_id = customers.customer_id WHERE applications.status = 'rejected' AND applications.rejection_reason = 'kyc_incomplete' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 11116,
+      "pred_rows_sample": [
+        [
+          564
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          277
+        ]
+      ]
+    },
+    {
+      "id": "t26",
+      "question": "How many payments bounced?",
+      "gold_sql": "SELECT COUNT(*) FROM payments WHERE payment_status = 'bounced'",
+      "pred_sql": "SELECT COUNT(*) AS bounced_payments FROM payments WHERE payment_status = 'bounced' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6410,
+      "pred_rows_sample": [
+        [
+          11924
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          11924
+        ]
+      ]
+    },
+    {
+      "id": "t27",
+      "question": "How many bounced payments are there per bounce reason?",
+      "gold_sql": "SELECT bounce_reason, COUNT(*) FROM payments WHERE payment_status = 'bounced' GROUP BY bounce_reason",
+      "pred_sql": "SELECT bounce_reason, COUNT(*) AS bounce_count FROM payments WHERE payment_status = 'bounced' AND payment_date <= CAST('2026-12-01' AS DATE) GROUP BY bounce_reason LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 10190,
+      "pred_rows_sample": [
+        [
+          "insufficient_funds",
+          8364
+        ],
+        [
+          "signature_mismatch",
+          1170
+        ],
+        [
+          "account_closed",
+          1227
+        ],
+        [
+          "mandate_cancelled",
+          1163
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "insufficient_funds",
+          8364
+        ],
+        [
+          "signature_mismatch",
+          1170
+        ],
+        [
+          "account_closed",
+          1227
+        ],
+        [
+          "mandate_cancelled",
+          1163
+        ]
+      ]
+    },
+    {
+      "id": "t28",
+      "question": "How many NACH payments bounced due to insufficient funds?",
+      "gold_sql": "SELECT COUNT(*) FROM payments WHERE payment_mode = 'nach' AND payment_status = 'bounced' AND bounce_reason = 'insufficient_funds'",
+      "pred_sql": "SELECT COUNT(*) AS bounce_count FROM payments JOIN emi_schedule ON payments.emi_id = emi_schedule.emi_id WHERE payments.payment_mode = 'nach' AND payments.payment_status = 'bounced' AND payments.bounce_reason = 'insufficient_funds' AND payments.payment_date <= CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 12236,
+      "pred_rows_sample": [
+        [
+          8364
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          8364
+        ]
+      ]
+    },
+    {
+      "id": "t29",
+      "question": "What is the total amount of bounced payments in INR?",
+      "gold_sql": "SELECT ROUND(SUM(amount_inr), 2) FROM payments WHERE payment_status = 'bounced'",
+      "pred_sql": "SELECT SUM(amount_inr) AS total_bounced_amount FROM payments WHERE payment_status = 'bounced' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7008,
+      "pred_rows_sample": [
+        [
+          369889982.2399984
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          369889982.24
+        ]
+      ]
+    },
+    {
+      "id": "t30",
+      "question": "How many successful payments were made per payment mode?",
+      "gold_sql": "SELECT payment_mode, COUNT(*) FROM payments WHERE payment_status = 'success' GROUP BY payment_mode",
+      "pred_sql": "SELECT payment_mode, COUNT(*) AS successful_payments FROM payments WHERE payment_status = 'success' GROUP BY payment_mode LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7955,
+      "pred_rows_sample": [
+        [
+          "cash",
+          12814
+        ],
+        [
+          "nach",
+          64038
+        ],
+        [
+          "upi",
+          16876
+        ],
+        [
+          "cheque",
+          4267
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "cash",
+          12814
+        ],
+        [
+          "nach",
+          64038
+        ],
+        [
+          "upi",
+          16876
+        ],
+        [
+          "cheque",
+          4267
+        ]
+      ]
+    },
+    {
+      "id": "t31",
+      "question": "How many distinct loans had at least one bounced payment?",
+      "gold_sql": "SELECT COUNT(DISTINCT loan_id) FROM payments WHERE payment_status = 'bounced'",
+      "pred_sql": "SELECT COUNT(DISTINCT payments.loan_id) FROM payments JOIN loans ON payments.loan_id = loans.loan_id WHERE payments.payment_status = 'bounced' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 8609,
+      "pred_rows_sample": [
+        [
+          3169
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          3169
+        ]
+      ]
+    },
+    {
+      "id": "t32",
+      "question": "How many bounced payments occurred in November 2026?",
+      "gold_sql": "SELECT COUNT(*) FROM payments WHERE payment_status = 'bounced' AND payment_date >= DATE '2026-11-01' AND payment_date < DATE '2026-12-01'",
+      "pred_sql": "SELECT COUNT(*) AS bounced_payments FROM payments WHERE payment_status = 'bounced' AND payment_date BETWEEN CAST('2026-11-01' AS DATE) AND CAST('2026-11-30' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 9227,
+      "pred_rows_sample": [
+        [
+          741
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          741
+        ]
+      ]
+    },
+    {
+      "id": "t33",
+      "question": "How many bounced payments are there per branch region?",
+      "gold_sql": "SELECT b.region, COUNT(*) FROM payments p JOIN loans l ON p.loan_id = l.loan_id JOIN branches b ON l.branch_id = b.branch_id WHERE p.payment_status = 'bounced' GROUP BY b.region",
+      "pred_sql": "WITH bounced_payments AS (SELECT branches.region, COUNT(*) AS bounced_count FROM payments JOIN loans ON payments.loan_id = loans.loan_id JOIN branches ON loans.branch_id = branches.branch_id WHERE payments.payment_status = 'bounced' GROUP BY branches.region) SELECT * FROM bounced_payments LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 13613,
+      "pred_rows_sample": [
+        [
+          "North",
+          3645
+        ],
+        [
+          "East",
+          1277
+        ],
+        [
+          "South",
+          3082
+        ],
+        [
+          "Central",
+          1269
+        ],
+        [
+          "West",
+          2651
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "North",
+          3645
+        ],
+        [
+          "East",
+          1277
+        ],
+        [
+          "South",
+          3082
+        ],
+        [
+          "Central",
+          1269
+        ],
+        [
+          "West",
+          2651
+        ]
+      ]
+    },
+    {
+      "id": "t34",
+      "question": "What is the total successful collection amount received in 2026?",
+      "gold_sql": "SELECT ROUND(SUM(amount_inr), 2) FROM payments WHERE payment_status = 'success' AND payment_date >= DATE '2026-01-01' AND payment_date < DATE '2027-01-01'",
+      "pred_sql": "SELECT SUM(promised_amount_inr) AS total_successful_collection_amount FROM collection_contacts WHERE outcome = 'paid' AND contact_date BETWEEN CAST('2026-01-01' AS DATE) AND CAST('2026-12-31' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 10055,
+      "pred_rows_sample": [
+        [
+          null
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1110863220.67
+        ]
+      ]
+    },
+    {
+      "id": "t35",
+      "question": "How many bounced payments were due to mandate cancellation for two wheeler loans?",
+      "gold_sql": "SELECT COUNT(*) FROM payments pay JOIN loans l ON pay.loan_id = l.loan_id JOIN products p ON l.product_id = p.product_id WHERE pay.payment_status = 'bounced' AND pay.bounce_reason = 'mandate_cancelled' AND p.vehicle_type = 'two_wheeler'",
+      "pred_sql": "SELECT COUNT(*) AS bounced_payments_count FROM payments JOIN emi_schedule ON payments.emi_id = emi_schedule.emi_id JOIN loans ON payments.loan_id = loans.loan_id JOIN applications ON loans.application_id = applications.application_id JOIN products ON loans.product_id = products.product_id JOIN vehicles ON loans.vehicle_id = vehicles.vehicle_id WHERE payments.payment_status = 'bounced' AND payments.bounce_reason = 'mandate_cancelled' AND products.vehicle_type = 'two_wheeler' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 19311,
+      "pred_rows_sample": [
+        [
+          231
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          231
+        ]
+      ]
+    },
+    {
+      "id": "t36",
+      "question": "How many collection contacts were made in total?",
+      "gold_sql": "SELECT COUNT(*) FROM collection_contacts",
+      "pred_sql": "SELECT COUNT(*) AS total_collection_contacts FROM collection_contacts LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6012,
+      "pred_rows_sample": [
+        [
+          1798
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1798
+        ]
+      ]
+    },
+    {
+      "id": "t37",
+      "question": "How many collection contacts are there per outcome?",
+      "gold_sql": "SELECT outcome, COUNT(*) FROM collection_contacts GROUP BY outcome",
+      "pred_sql": "SELECT outcome, COUNT(*) AS count FROM collection_contacts GROUP BY outcome LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6513,
+      "pred_rows_sample": [
+        [
+          "wrong_number",
+          142
+        ],
+        [
+          "promise_to_pay",
+          608
+        ],
+        [
+          "no_response",
+          662
+        ],
+        [
+          "paid",
+          176
+        ],
+        [
+          "refused",
+          210
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "wrong_number",
+          142
+        ],
+        [
+          "promise_to_pay",
+          608
+        ],
+        [
+          "no_response",
+          662
+        ],
+        [
+          "paid",
+          176
+        ],
+        [
+          "refused",
+          210
+        ]
+      ]
+    },
+    {
+      "id": "t38",
+      "question": "What is the total promised amount from promise to pay outcomes?",
+      "gold_sql": "SELECT ROUND(SUM(promised_amount_inr), 2) FROM collection_contacts WHERE outcome = 'promise_to_pay'",
+      "pred_sql": "SELECT SUM(promised_amount_inr) AS total_promised_amount FROM collection_contacts WHERE outcome = 'promise_to_pay' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7236,
+      "pred_rows_sample": [
+        [
+          20367096.200000007
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          20367096.2
+        ]
+      ]
+    },
+    {
+      "id": "t39",
+      "question": "How many field visits were made by collection agents?",
+      "gold_sql": "SELECT COUNT(*) FROM collection_contacts WHERE contact_type = 'field_visit'",
+      "pred_sql": "SELECT COUNT(*) AS field_visits FROM collection_contacts WHERE contact_type = 'field_visit' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6667,
+      "pred_rows_sample": [
+        [
+          450
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          450
+        ]
+      ]
+    },
+    {
+      "id": "t40",
+      "question": "How many overdue loans have never had a collection contact?",
+      "gold_sql": "SELECT COUNT(*) FROM loans l WHERE l.dpd > 0 AND NOT EXISTS (SELECT 1 FROM collection_contacts c WHERE c.loan_id = l.loan_id)",
+      "pred_sql": "SELECT COUNT(DISTINCT loans.loan_id) AS count FROM loans LEFT JOIN collection_contacts ON loans.loan_id = collection_contacts.loan_id WHERE loans.dpd > 0 AND collection_contacts.contact_id IS NULL LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 10841,
+      "pred_rows_sample": [
+        [
+          0
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "id": "t41",
+      "question": "How many collection contacts were made per contact type?",
+      "gold_sql": "SELECT contact_type, COUNT(*) FROM collection_contacts GROUP BY contact_type",
+      "pred_sql": "SELECT contact_type, COUNT(*) AS contact_count FROM collection_contacts GROUP BY contact_type LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7123,
+      "pred_rows_sample": [
+        [
+          "call",
+          1075
+        ],
+        [
+          "sms",
+          273
+        ],
+        [
+          "field_visit",
+          450
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "call",
+          1075
+        ],
+        [
+          "sms",
+          273
+        ],
+        [
+          "field_visit",
+          450
+        ]
+      ]
+    },
+    {
+      "id": "t42",
+      "question": "How many distinct loans received a collection contact with outcome refused?",
+      "gold_sql": "SELECT COUNT(DISTINCT loan_id) FROM collection_contacts WHERE outcome = 'refused'",
+      "pred_sql": "SELECT COUNT(DISTINCT cc.loan_id) FROM collection_contacts AS cc JOIN loans AS l ON cc.loan_id = l.loan_id WHERE cc.outcome = 'refused' AND l.loan_status <> 'npa' AND cc.contact_date <= CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 12966,
+      "pred_rows_sample": [
+        [
+          86
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          190
+        ]
+      ]
+    },
+    {
+      "id": "t43",
+      "question": "How many collection contacts were made per branch region of the collection agent?",
+      "gold_sql": "SELECT b.region, COUNT(*) FROM collection_contacts c JOIN employees e ON c.employee_id = e.employee_id JOIN branches b ON e.branch_id = b.branch_id GROUP BY b.region",
+      "pred_sql": "WITH collection_regions AS (SELECT branches.region, COUNT(DISTINCT collection_contacts.contact_id) AS contact_count FROM collection_contacts JOIN employees ON collection_contacts.employee_id = employees.employee_id JOIN branches ON employees.branch_id = branches.branch_id GROUP BY branches.region) SELECT * FROM collection_regions LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 13916,
+      "pred_rows_sample": [
+        [
+          "North",
+          542
+        ],
+        [
+          "East",
+          197
+        ],
+        [
+          "South",
+          499
+        ],
+        [
+          "Central",
+          169
+        ],
+        [
+          "West",
+          391
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "North",
+          542
+        ],
+        [
+          "East",
+          197
+        ],
+        [
+          "South",
+          499
+        ],
+        [
+          "Central",
+          169
+        ],
+        [
+          "West",
+          391
+        ]
+      ]
+    },
+    {
+      "id": "t44",
+      "question": "How many collection contacts were made on NPA loans?",
+      "gold_sql": "SELECT COUNT(*) FROM collection_contacts c JOIN loans l ON c.loan_id = l.loan_id WHERE l.loan_status = 'npa'",
+      "pred_sql": "SELECT COUNT(*) AS count FROM collection_contacts JOIN loans ON collection_contacts.loan_id = loans.loan_id WHERE loans.loan_status = 'npa' AND collection_contacts.contact_date = CAST('2026-12-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 9861,
+      "pred_rows_sample": [
+        [
+          7
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          888
+        ]
+      ]
+    },
+    {
+      "id": "t45",
+      "question": "What is the total disbursed principal across all loans?",
+      "gold_sql": "SELECT ROUND(SUM(principal_inr), 2) FROM loans",
+      "pred_sql": "SELECT SUM(principal_inr) AS total_disbursed_principal FROM loans LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6648,
+      "pred_rows_sample": [
+        [
+          4765633000.0
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          4765633000.0
+        ]
+      ]
+    },
+    {
+      "id": "t46",
+      "question": "How many loans were disbursed in each year?",
+      "gold_sql": "SELECT EXTRACT(YEAR FROM disbursement_date) AS yr, COUNT(*) FROM loans GROUP BY yr",
+      "pred_sql": "SELECT EXTRACT(YEAR FROM disbursement_date) AS disbursement_year, COUNT(*) AS loan_count FROM loans WHERE disbursement_date <= CAST('2026-12-01' AS DATE) GROUP BY EXTRACT(YEAR FROM disbursement_date) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 9729,
+      "pred_rows_sample": [
+        [
+          2022,
+          562
+        ],
+        [
+          2025,
+          1499
+        ],
+        [
+          2026,
+          1963
+        ],
+        [
+          2023,
+          840
+        ],
+        [
+          2024,
+          1018
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          2022,
+          562
+        ],
+        [
+          2025,
+          1499
+        ],
+        [
+          2026,
+          1963
+        ],
+        [
+          2023,
+          840
+        ],
+        [
+          2024,
+          1018
+        ]
+      ]
+    },
+    {
+      "id": "t47",
+      "question": "What is the total disbursement amount per product vehicle type?",
+      "gold_sql": "SELECT p.vehicle_type, ROUND(SUM(l.principal_inr), 2) FROM loans l JOIN products p ON l.product_id = p.product_id GROUP BY p.vehicle_type",
+      "pred_sql": "SELECT products.vehicle_type, SUM(loans.principal_inr) AS total_disbursement_amount FROM loans JOIN products ON loans.product_id = products.product_id WHERE loans.disbursement_date <= CAST('2026-12-01' AS DATE) GROUP BY products.vehicle_type LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 13659,
+      "pred_rows_sample": [
+        [
+          "commercial",
+          1335582000.0
+        ],
+        [
+          "two_wheeler",
+          140567000.0
+        ],
+        [
+          "suv",
+          2187742000.0
+        ],
+        [
+          "tractor",
+          1101742000.0
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "commercial",
+          1335582000.0
+        ],
+        [
+          "two_wheeler",
+          140567000.0
+        ],
+        [
+          "suv",
+          2187742000.0
+        ],
+        [
+          "tractor",
+          1101742000.0
+        ]
+      ]
+    },
+    {
+      "id": "t48",
+      "question": "How many loans were disbursed in 2025?",
+      "gold_sql": "SELECT COUNT(*) FROM loans WHERE disbursement_date >= DATE '2025-01-01' AND disbursement_date < DATE '2026-01-01'",
+      "pred_sql": "SELECT COUNT(*) AS count FROM loans WHERE disbursement_date >= CAST('2025-01-01' AS DATE) AND disbursement_date < CAST('2026-01-01' AS DATE) LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 8952,
+      "pred_rows_sample": [
+        [
+          1499
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1499
+        ]
+      ]
+    },
+    {
+      "id": "t49",
+      "question": "What is the average loan principal for SUV products?",
+      "gold_sql": "SELECT ROUND(AVG(l.principal_inr), 2) FROM loans l JOIN products p ON l.product_id = p.product_id WHERE p.vehicle_type = 'suv'",
+      "pred_sql": "SELECT AVG(principal_inr) AS average_loan_principal FROM loans JOIN products ON loans.product_id = products.product_id WHERE products.vehicle_type = 'suv' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 9857,
+      "pred_rows_sample": [
+        [
+          1172423.3654876743
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1172423.37
+        ]
+      ]
+    },
+    {
+      "id": "t50",
+      "question": "How many loans are closed?",
+      "gold_sql": "SELECT COUNT(*) FROM loans WHERE loan_status = 'closed'",
+      "pred_sql": "SELECT COUNT(*) AS closed_loans FROM loans WHERE loan_status = 'closed' LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 7249,
+      "pred_rows_sample": [
+        [
+          1524
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          1524
+        ]
+      ]
+    },
+    {
+      "id": "t51",
+      "question": "What is the average interest rate of loans per tenure in months?",
+      "gold_sql": "SELECT tenure_months, ROUND(AVG(interest_rate_pct), 2) FROM loans GROUP BY tenure_months",
+      "pred_sql": "SELECT tenure_months, AVG(interest_rate_pct) AS avg_interest_rate FROM loans GROUP BY tenure_months LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 9317,
+      "pred_rows_sample": [
+        [
+          60,
+          12.656572164948454
+        ],
+        [
+          36,
+          13.99266862170088
+        ],
+        [
+          12,
+          13.962411902897415
+        ],
+        [
+          24,
+          13.861048689138578
+        ],
+        [
+          48,
+          12.68282208588957
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          60,
+          12.66
+        ],
+        [
+          36,
+          13.99
+        ],
+        [
+          12,
+          13.96
+        ],
+        [
+          24,
+          13.86
+        ],
+        [
+          48,
+          12.68
+        ]
+      ]
+    },
+    {
+      "id": "t52",
+      "question": "What is the total disbursed amount in the state of Maharashtra by branch state?",
+      "gold_sql": "SELECT ROUND(SUM(l.principal_inr), 2) FROM loans l JOIN branches b ON l.branch_id = b.branch_id WHERE b.state = 'Maharashtra'",
+      "pred_sql": "WITH branch_state_data AS (SELECT branches.state AS branch_state, SUM(loans.principal_inr) AS total_disbursed FROM loans JOIN branches ON loans.branch_id = branches.branch_id WHERE branches.state = 'maharashtra' AND loans.disbursement_date <= CAST('2026-12-01' AS DATE) AND NOT loans.principal_inr IS NULL GROUP BY branches.state) SELECT branch_state, total_disbursed FROM branch_state_data LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 23191,
+      "pred_rows_sample": [],
+      "gold_rows_sample": [
+        [
+          717344000.0
+        ]
+      ]
+    },
+    {
+      "id": "t53",
+      "question": "How many loans does each branch region have?",
+      "gold_sql": "SELECT b.region, COUNT(*) FROM loans l JOIN branches b ON l.branch_id = b.branch_id GROUP BY b.region",
+      "pred_sql": "WITH branch_loans AS (SELECT branches.region, COUNT(loans.loan_id) AS loan_count FROM branches LEFT JOIN loans ON branches.branch_id = loans.branch_id WHERE loans.disbursement_date <= CAST('2026-12-01' AS DATE) GROUP BY branches.region) SELECT region, loan_count FROM branch_loans LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 17066,
+      "pred_rows_sample": [
+        [
+          "North",
+          1933
+        ],
+        [
+          "East",
+          586
+        ],
+        [
+          "South",
+          1448
+        ],
+        [
+          "Central",
+          587
+        ],
+        [
+          "West",
+          1328
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "North",
+          1933
+        ],
+        [
+          "East",
+          586
+        ],
+        [
+          "South",
+          1448
+        ],
+        [
+          "Central",
+          587
+        ],
+        [
+          "West",
+          1328
+        ]
+      ]
+    },
+    {
+      "id": "t54",
+      "question": "How many applications were received per application status?",
+      "gold_sql": "SELECT status, COUNT(*) FROM applications GROUP BY status",
+      "pred_sql": "SELECT status, COUNT(*) AS count FROM applications WHERE application_date <= CAST('2026-12-01' AS DATE) GROUP BY status LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 8302,
+      "pred_rows_sample": [
+        [
+          "approved",
+          5882
+        ],
+        [
+          "rejected",
+          1109
+        ],
+        [
+          "pending",
+          509
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "approved",
+          5882
+        ],
+        [
+          "rejected",
+          1109
+        ],
+        [
+          "pending",
+          509
+        ]
+      ]
+    },
+    {
+      "id": "t55",
+      "question": "How many rejected applications are there per rejection reason?",
+      "gold_sql": "SELECT rejection_reason, COUNT(*) FROM applications WHERE status = 'rejected' GROUP BY rejection_reason",
+      "pred_sql": "SELECT rejection_reason, COUNT(*) AS count FROM applications WHERE status = 'rejected' AND application_date <= CAST('2026-12-01' AS DATE) GROUP BY rejection_reason LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 10162,
+      "pred_rows_sample": [
+        [
+          "policy_negative_area",
+          242
+        ],
+        [
+          "income_insufficient",
+          302
+        ],
+        [
+          "low_cibil",
+          288
+        ],
+        [
+          "kyc_incomplete",
+          277
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "policy_negative_area",
+          242
+        ],
+        [
+          "income_insufficient",
+          302
+        ],
+        [
+          "low_cibil",
+          288
+        ],
+        [
+          "kyc_incomplete",
+          277
+        ]
+      ]
+    },
+    {
+      "id": "t56",
+      "question": "How many applications did each dealer vehicle category source?",
+      "gold_sql": "SELECT d.vehicle_category, COUNT(*) FROM applications a JOIN dealers d ON a.dealer_id = d.dealer_id GROUP BY d.vehicle_category",
+      "pred_sql": "SELECT dealers.vehicle_category, COUNT(DISTINCT applications.application_id) AS application_count FROM applications JOIN dealers ON applications.dealer_id = dealers.dealer_id WHERE applications.application_date <= CAST('2026-12-01' AS DATE) GROUP BY dealers.vehicle_category LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 13419,
+      "pred_rows_sample": [
+        [
+          "commercial",
+          1060
+        ],
+        [
+          "two_wheeler",
+          1868
+        ],
+        [
+          "suv",
+          2480
+        ],
+        [
+          "tractor",
+          2092
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "commercial",
+          1060
+        ],
+        [
+          "two_wheeler",
+          1868
+        ],
+        [
+          "suv",
+          2480
+        ],
+        [
+          "tractor",
+          2092
+        ]
+      ]
+    },
+    {
+      "id": "t57",
+      "question": "Which dealer sourced the most applications? Return dealer id, dealer name and count.",
+      "gold_sql": "SELECT d.dealer_id, d.dealer_name, COUNT(*) AS n FROM applications a JOIN dealers d ON a.dealer_id = d.dealer_id GROUP BY d.dealer_id, d.dealer_name ORDER BY n DESC LIMIT 1",
+      "pred_sql": "WITH dealer_applications AS (SELECT dealers.dealer_id, dealers.dealer_name, COUNT(*) AS application_count FROM applications JOIN dealers ON applications.dealer_id = dealers.dealer_id WHERE applications.application_date <= CAST('2026-12-01' AS DATE) AND applications.status = 'approved' GROUP BY dealers.dealer_id, dealers.dealer_name) SELECT dealer_id, dealer_name, application_count FROM dealer_applications ORDER BY application_count DESC LIMIT 1",
+      "status": "ok",
+      "detail": null,
+      "correct": false,
+      "latency_ms": 17547,
+      "pred_rows_sample": [
+        [
+          30,
+          "Deshmukh Wheels",
+          66
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          30,
+          "Deshmukh Wheels",
+          80
+        ]
+      ]
+    },
+    {
+      "id": "t58",
+      "question": "How many branches are there in each region?",
+      "gold_sql": "SELECT region, COUNT(*) FROM branches GROUP BY region",
+      "pred_sql": "SELECT region, COUNT(*) AS branch_count FROM branches GROUP BY region LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6680,
+      "pred_rows_sample": [
+        [
+          "West",
+          14
+        ],
+        [
+          "North",
+          20
+        ],
+        [
+          "Central",
+          6
+        ],
+        [
+          "South",
+          16
+        ],
+        [
+          "East",
+          6
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "West",
+          14
+        ],
+        [
+          "North",
+          20
+        ],
+        [
+          "Central",
+          6
+        ],
+        [
+          "South",
+          16
+        ],
+        [
+          "East",
+          6
+        ]
+      ]
+    },
+    {
+      "id": "t59",
+      "question": "How many employees are there per role?",
+      "gold_sql": "SELECT role, COUNT(*) FROM employees GROUP BY role",
+      "pred_sql": "SELECT role, COUNT(*) AS count FROM employees GROUP BY role LIMIT 200",
+      "status": "ok",
+      "detail": null,
+      "correct": true,
+      "latency_ms": 6058,
+      "pred_rows_sample": [
+        [
+          "branch_manager",
+          62
+        ],
+        [
+          "sales_officer",
+          124
+        ],
+        [
+          "credit_officer",
+          62
+        ],
+        [
+          "collection_agent",
+          124
+        ]
+      ],
+      "gold_rows_sample": [
+        [
+          "branch_manager",
+          62
+        ],
+        [
+          "sales_officer",
+          124
+        ],
+        [
+          "credit_officer",
+          62
+        ],
+        [
+          "collection_agent",
+          124
+        ]
+      ]
+    },
+    {
+      "id": "t60",
+      "question": "How many NPA loans came from applications sourced by dealers whose vehicle category is commercial?",
+      "gold_sql": "SELECT COUNT(*) FROM loans l JOIN applications a ON l.application_id = a.application_id JOIN dealers d ON a.dealer_id = d.dealer_id WHERE l.loan_status = 'npa' AND d.vehicle_category = 'commercial'",
+      "pred_sql": "WITH npa_loans AS (SELECT DISTINCT l.loan_id FROM loans AS l JOIN applications AS a ON l.application_id = a.application_id JOIN dealers AS d ON a.dealer_id = d.dealer_id WHERE l.loan_status = 'npa') SELECT COUNT(DISTINCT npa_loans.loan_id) AS count FROM npa_loans WHERE d.vehicle_category = 'commercial' LIMIT 200",
+      "status": "error",
+      "detail": "ServerOperationError: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `d`.`vehicle_category` cannot be resolved. Did you mean one of the following? [`npa_loans`.`loan_id`]. SQLSTATE: 42703; line 1 pos 270",
+      "correct": false,
+      "latency_ms": 17477,
+      "pred_rows_sample": [],
+      "gold_rows_sample": [
+        [
+          43
+        ]
+      ]
+    }
+  ]
+}
