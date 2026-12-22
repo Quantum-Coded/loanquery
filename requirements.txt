@@ -12,3 +12,5 @@ httpx==0.28.1
 python-dotenv==1.1.0
 pytest==8.4.2
 # production DB backend (optional): databricks-sql-connector
+certifi>=2024.2.2
+databricks-sql-connector==4.11.0

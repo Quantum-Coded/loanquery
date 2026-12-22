@@ -43,7 +43,7 @@ def build(driver) -> dict:
 
 if __name__ == "__main__":
     load_dotenv()
-    from neo4j import GraphDatabase
-    drv = GraphDatabase.driver(os.environ["NEO4J_URI"], auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]))
+    from graph.neo4j_conn import make_driver
+    drv = make_driver()
     print("Loaded into Neo4j:", build(drv))
     drv.close()

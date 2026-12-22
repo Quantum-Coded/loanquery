@@ -10,6 +10,7 @@ Modes: "graph" (retrieved subset) or "full_schema" (every table; the ablation ba
 from __future__ import annotations
 
 import itertools
+from functools import lru_cache
 import os
 import re
 from typing import Protocol
@@ -86,9 +87,8 @@ class Neo4jBackend:
     name = "neo4j"
 
     def __init__(self, uri=None, user=None, password=None):
-        from neo4j import GraphDatabase
-        self.driver = GraphDatabase.driver(uri or os.environ["NEO4J_URI"],
-                                           auth=(user or os.environ["NEO4J_USER"], password or os.environ["NEO4J_PASSWORD"]))
+        from graph.neo4j_conn import make_driver
+        self.driver = make_driver(uri, user, password)
         self._on = {}
         with self.driver.session() as s:
             for r in s.run("MATCH (a:Table)-[j:JOINS_TO]->(b:Table) RETURN a.name AS a, b.name AS b, j.on AS on"):
@@ -107,6 +107,7 @@ class Neo4jBackend:
         return self._on[frozenset((a, b))]
 
 
+@lru_cache(maxsize=1)
 def get_backend() -> JoinBackend:
     """Neo4j if NEO4J_URI is set and reachable, else the clearly-labelled offline fallback."""
     if os.getenv("NEO4J_URI") and os.getenv("SCHEMA_BACKEND", "neo4j") == "neo4j":

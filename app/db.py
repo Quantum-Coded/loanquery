@@ -31,11 +31,13 @@ def run_query(sql: str) -> tuple[list[str], list[list]]:
             con.close()
         return cols, rows
     if backend == "databricks":
+        import certifi
         from databricks import sql as dbsql  # pip install databricks-sql-connector
-        with dbsql.connect(server_hostname=os.environ["DATABRICKS_HOST"].replace("https://", ""),
-                           http_path=os.environ["DATABRICKS_HTTP_PATH"],
-                           access_token=os.environ["DATABRICKS_TOKEN"]) as conn, conn.cursor() as cur:
-            cur.execute("USE SCHEMA loanquery")
+        host = (os.getenv("DATABRICKS_SERVER_HOSTNAME") or os.environ["DATABRICKS_HOST"]).replace("https://", "").rstrip("/")
+        with dbsql.connect(server_hostname=host, http_path=os.environ["DATABRICKS_HTTP_PATH"],
+                           access_token=os.environ["DATABRICKS_TOKEN"],
+                           _tls_trusted_ca_file=certifi.where()) as conn, conn.cursor() as cur:
+            cur.execute(f"USE {os.getenv('DATABRICKS_CATALOG', 'workspace')}.loanquery")
             cur.execute(sql)
             cols = [d[0] for d in cur.description]
             rows = [[_clean(v) for v in r] for r in cur.fetchall()]

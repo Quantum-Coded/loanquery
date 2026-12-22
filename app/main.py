@@ -1,6 +1,7 @@
 """FastAPI app. Run: uvicorn app.main:app --reload  then open http://127.0.0.1:8000"""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,6 +10,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 load_dotenv()
+if os.getenv("ENV_FILE"):  # e.g. credentials kept outside the repo
+    load_dotenv(os.getenv("ENV_FILE"))
 
 from app import audit  # noqa: E402
 from app.pipeline import ask  # noqa: E402

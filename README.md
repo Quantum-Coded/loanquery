@@ -425,8 +425,8 @@ loanquery/
 | FastAPI `/ask`, `/audit`, UI, audit log | Verified locally with DuckDB |
 | Gold SQL (60 test + 15 practice) | All run on the generated DuckDB |
 | Eval with local LLM (Ollama) and networkx retriever | See Results above |
-| Neo4j graph build + Cypher retrieval | Code written; **pending** run on Neo4j Aura |
-| Databricks Delta load + `DB_BACKEND=databricks` | Code written; **pending** run on a Databricks workspace |
+| Neo4j graph build + Cypher retrieval | Graph built on Neo4j Aura (119 nodes, 143 relationships); Cypher retriever verified on a sample question |
+| Databricks Delta load + `DB_BACKEND=databricks` | 12 Delta tables loaded in `workspace.loanquery` (row counts match CSVs, via `databricks/load_via_sdk.py`); query path verified (`SELECT COUNT(*) FROM loans` = 5,882) |
 | Groq / Gemini providers | Code written; not used for the reported numbers |
 
 ## Limitations

@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from app.db import run_query  # noqa: E402
 from app.llm import llm_configured  # noqa: E402
 from app.pipeline import ask  # noqa: E402
+from graph.schema_retriever import get_backend  # noqa: E402
 
 SETS = {"test": ROOT / "eval" / "questions_test.yaml", "practice": ROOT / "eval" / "questions_practice.yaml"}
 
@@ -62,6 +63,8 @@ def validate_gold() -> int:
 
 def main():
     load_dotenv()
+    if os.getenv("ENV_FILE"):  # e.g. credentials kept outside the repo
+        load_dotenv(os.getenv("ENV_FILE"))
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=list(SETS), default="test")
     ap.add_argument("--mode", choices=["graph", "full_schema"], default="graph")
@@ -92,7 +95,7 @@ def main():
                "blocked": sum(r["status"] == "blocked" for r in results),
                "errors": sum(r["status"] == "error" for r in results),
                "llm_provider": os.getenv("LLM_PROVIDER"), "llm_model": os.getenv("LLM_MODEL"),
-               "db_backend": os.getenv("DB_BACKEND", "duckdb"), "timestamp": datetime.now().isoformat(timespec="seconds"),
+               "db_backend": os.getenv("DB_BACKEND", "duckdb"), "schema_backend": (get_backend().name if a.mode == "graph" else "full_schema (no retrieval)"), "timestamp": datetime.now().isoformat(timespec="seconds"),
                "dataset": "SYNTHETIC (not Mahindra Finance data)"}
     out_dir = ROOT / "eval" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
